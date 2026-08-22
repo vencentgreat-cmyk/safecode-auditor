@@ -55,9 +55,9 @@ def test_fire003_fix_no_fake_owner_for_posts():
     fire003_fix = _fix_text(findings, "/posts/{postId}", "FIRE003")
 
     assert fire003_fix, "FIRE003 should fire for /posts/{postId}"
-    assert "request.auth.uid == postId" not in fire003_fix, (
-        "FIRE003 fix must not treat arbitrary wildcard 'postId' as owner ID"
-    )
+    assert (
+        "request.auth.uid == postId" not in fire003_fix
+    ), "FIRE003 fix must not treat arbitrary wildcard 'postId' as owner ID"
 
 
 # ── Test: FIRE004 on /config/settings must not invent userId ────────────
@@ -72,13 +72,13 @@ def test_fire004_fix_no_fake_userid_for_config():
 
     # /config/settings has no wildcards at all, so the fix must NOT contain
     # any fictional identity variable.
-    assert "== userId" not in fire004_fix, (
-        "FIRE004 fix must not invent 'userId' when path has no identity wildcard"
-    )
+    assert (
+        "== userId" not in fire004_fix
+    ), "FIRE004 fix must not invent 'userId' when path has no identity wildcard"
     # It should instead contain a generic placeholder.
-    assert "OWNER_FIELD" in fire004_fix or "TODO" in fire004_fix, (
-        "FIRE004 fix should provide a generic placeholder when owner field is unknown"
-    )
+    assert (
+        "OWNER_FIELD" in fire004_fix or "TODO" in fire004_fix
+    ), "FIRE004 fix should provide a generic placeholder when owner field is unknown"
 
 
 # ── Test: operations preserved (write stays write, not read) ─────────────
@@ -90,12 +90,12 @@ def test_fixes_preserve_write_operation():
 
     for path, rule_id in [("/posts/{postId}", "FIRE003"), ("/config/settings", "FIRE004")]:
         fix = _fix_text(findings, path, rule_id)
-        assert "allow write:" in fix, (
-            f"{rule_id} fix for {path} must preserve 'write', got: {fix!r}"
-        )
-        assert "allow read:" not in fix, (
-            f"{rule_id} fix for {path} must not introduce 'read', got: {fix!r}"
-        )
+        assert (
+            "allow write:" in fix
+        ), f"{rule_id} fix for {path} must preserve 'write', got: {fix!r}"
+        assert (
+            "allow read:" not in fix
+        ), f"{rule_id} fix for {path} must not introduce 'read', got: {fix!r}"
 
 
 # ── Test: /config/settings single rule produces both FIRE003 & FIRE004 ──
