@@ -62,7 +62,7 @@ class FirestoreRule:
                 start_line=context.line,
                 start_column=context.column,
             ),
-            fix=Fix(_fix_for(self.name, context.wildcards)),
+            fix=Fix(_fix_for(self.name, context.wildcards, context.operations)),
             path=context.path,
             operations=context.operations,
             condition=context.condition,
@@ -136,31 +136,114 @@ FIRESTORE_RULES = (
 )
 
 
-def _fix_for(name: str, wildcards: tuple[str, ...]) -> str:
-    uid_var = wildcards[-1] if wildcards else "userId"
+_IDENTITY_WILDCARDS = frozenset(
+    {
+        "uid",
+        "userId",
+        "ownerId",
+        "accountId",
+        "memberId",
+        "profileId",
+    }
+)
+
+
+def _identity_wildcard(wildcards: tuple[str, ...]) -> str | None:
+    """Return the first wildcard that looks like an identity field, or None."""
+    for w in wildcards:
+        if w in _IDENTITY_WILDCARDS:
+            return w
+    return None
+
+
+def _fix_for(
+    name: str,
+    wildcards: tuple[str, ...],
+    operations: tuple[str, ...],
+) -> str:
+    op = _primary_operation(operations)
+    owner_var = _identity_wildcard(wildcards)
+
     if name == "OpenAccess":
-        return (
-            "Replace 'if true' with an authentication check:\n"
-            f"  allow read: if request.auth != null && request.auth.uid == {uid_var};"
-        )
+        return _fix_open_access(op, owner_var)
     if name == "AuthButNoOwner":
-        return (
-            "Add owner check to bind the user to their own data:\n"
-            "  // Current (vulnerable):  if request.auth != null\n"
-            "  // Fixed:\n"
-            f"  allow read: if request.auth != null && request.auth.uid == {uid_var};"
-        )
+        return _fix_auth_no_owner(op, owner_var)
     if name == "WeakUidCheck":
-        return (
-            "Replace '!= null' with an equality check against the path variable:\n"
-            "  // Current (vulnerable):  if request.auth.uid != null\n"
-            "  // Fixed:\n"
-            f"  allow read: if request.auth.uid == {uid_var};"
-        )
+        return _fix_weak_uid(op, owner_var)
     if name == "WriteWithoutValidation":
-        return (
-            "Add data validation to write rules:\n"
-            f"  allow write: if request.auth.uid == {uid_var}\n"
-            "               && request.resource.data.keys().hasOnly(['field1', 'field2']);"
-        )
+        return _fix_write_no_validation(op, owner_var)
     return "Review this rule manually."
+
+
+def _primary_operation(operations: tuple[str, ...]) -> str:
+    """Pick the most representative operation from the tuple."""
+    if not operations:
+        return "read"
+    first = operations[0]
+    if first == "write":
+        return "write"
+    if first in {"create", "update", "delete"}:
+        return first
+    if first in {"read", "get", "list"}:
+        return "read"
+    return first
+
+
+def _fix_open_access(op: str, owner_var: str | None) -> str:
+    owner_clause = _owner_clause(owner_var)
+    return (
+        "Replace 'if true' with an authentication check:\n"
+        f"  allow {op}: if request.auth != null{owner_clause};"
+    )
+
+
+def _fix_auth_no_owner(op: str, owner_var: str | None) -> str:
+    owner_clause = _owner_clause(owner_var)
+    return (
+        "Add owner check to bind the user to their own data:\n"
+        "  // Current (vulnerable):  if request.auth != null\n"
+        "  // Fixed:\n"
+        f"  allow {op}: if request.auth != null{owner_clause};"
+    )
+
+
+def _fix_weak_uid(op: str, owner_var: str | None) -> str:
+    if owner_var is None:
+        return (
+            "Replace '!= null' with an equality check against an owner field:\n"
+            "  // Current (vulnerable):  if request.auth.uid != null\n"
+            "  // Fixed — adjust the owner field to match your data model:\n"
+            f"  allow {op}: if request.auth.uid == <OWNER_FIELD>;\n"
+            "  // Common patterns:\n"
+            "  //   request.auth.uid == resource.data.ownerId\n"
+            "  //   request.auth.uid == resource.data.userId"
+        )
+    return (
+        "Replace '!= null' with an equality check against the resource owner:\n"
+        "  // Current (vulnerable):  if request.auth.uid != null\n"
+        "  // Fixed:\n"
+        f"  allow {op}: if request.auth.uid == {owner_var};"
+    )
+
+
+def _fix_write_no_validation(op: str, owner_var: str | None) -> str:
+    owner_line = ""
+    if owner_var is not None:
+        owner_line = f"  allow {op}: if request.auth.uid == {owner_var}\n"
+    return (
+        "Add data validation to write rules to restrict accepted fields:\n"
+        f"{owner_line}"
+        f"  allow {op}: if request.resource.data.keys().hasOnly(['field1', 'field2']);\n"
+        "  // Also consider: isString(), isNumber(), size() for individual fields."
+    )
+
+
+def _owner_clause(owner_var: str | None) -> str:
+    """Build the '&& request.auth.uid == <var>' clause, or empty if unknown."""
+    if owner_var is None:
+        return (
+            "\n"
+            "  // TODO: determine the correct owner/admin condition for your data model\n"
+            "  // e.g. && request.auth.uid == resource.data.ownerId"
+        )
+    return f" && request.auth.uid == {owner_var}"

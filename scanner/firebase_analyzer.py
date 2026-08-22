@@ -263,7 +263,6 @@ class FirebaseRuleAnalyzer:
                 finding = definition.evaluate(context)
                 if finding is not None:
                     self.findings.append(finding)
-                    break
 
         for child in block.children:
             self._analyze_block(child, filepath)
