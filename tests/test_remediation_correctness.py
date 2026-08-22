@@ -29,6 +29,7 @@ service cloud.firestore {
 
 # ── Helpers ─────────────────────────────────────────────────────────────
 
+
 def _analyze(rules: str):
     return FirebaseRuleAnalyzer().analyze(rules)
 
@@ -47,6 +48,7 @@ def _fix_text(findings, path: str, rule_id: str) -> str:
 
 # ── Test: FIRE003 on /posts/{postId} must NOT use postId as owner ──────
 
+
 def test_fire003_fix_no_fake_owner_for_posts():
     """FIRE003 on /posts/{postId} must not suggest ``request.auth.uid == postId``."""
     findings = _analyze(_CORRECTNESS_RULES)
@@ -59,6 +61,7 @@ def test_fire003_fix_no_fake_owner_for_posts():
 
 
 # ── Test: FIRE004 on /config/settings must not invent userId ────────────
+
 
 def test_fire004_fix_no_fake_userid_for_config():
     """FIRE004 on /config/settings must not fabricate a userId."""
@@ -80,6 +83,7 @@ def test_fire004_fix_no_fake_userid_for_config():
 
 # ── Test: operations preserved (write stays write, not read) ─────────────
 
+
 def test_fixes_preserve_write_operation():
     """Fix suggestions must reference 'write', not 'read', for write rules."""
     findings = _analyze(_CORRECTNESS_RULES)
@@ -96,6 +100,7 @@ def test_fixes_preserve_write_operation():
 
 # ── Test: /config/settings single rule produces both FIRE003 & FIRE004 ──
 
+
 def test_config_settings_produces_both_fire003_and_fire004():
     """One allow statement on /config/settings must yield FIRE003 + FIRE004."""
     findings = _analyze(_CORRECTNESS_RULES)
@@ -106,6 +111,7 @@ def test_config_settings_produces_both_fire003_and_fire004():
 
 
 # ── Regression: open-access still detected ──────────────────────────────
+
 
 def test_open_access_still_detected():
     rules = """\
@@ -124,6 +130,7 @@ service cloud.firestore {
 
 # ── Regression: owner-check rules remain safe ────────────────────────────
 
+
 def test_owner_check_with_identity_wildcard_still_safe():
     rules = """\
 service cloud.firestore {
@@ -139,6 +146,7 @@ service cloud.firestore {
 
 
 # ── Identity wildcard: fix suggestion uses it ───────────────────────────
+
 
 def test_identity_wildcard_used_in_fix():
     """When a path has a recognized identity wildcard, the fix should use it."""

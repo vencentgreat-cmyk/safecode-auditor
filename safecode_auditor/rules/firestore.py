@@ -136,14 +136,16 @@ FIRESTORE_RULES = (
 )
 
 
-_IDENTITY_WILDCARDS = frozenset({
-    "uid",
-    "userId",
-    "ownerId",
-    "accountId",
-    "memberId",
-    "profileId",
-})
+_IDENTITY_WILDCARDS = frozenset(
+    {
+        "uid",
+        "userId",
+        "ownerId",
+        "accountId",
+        "memberId",
+        "profileId",
+    }
+)
 
 
 def _identity_wildcard(wildcards: tuple[str, ...]) -> str | None:
