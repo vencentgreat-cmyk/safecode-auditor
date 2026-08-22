@@ -7,7 +7,7 @@ name = "safecode-auditor"
 dynamic = ["version"]
 description = "A PR-ready security scanner for Firebase rules and application secrets"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["fastapi>=0.100", "uvicorn[standard]>=0.20", "httpx>=0.24"]
 license = { file = "LICENSE" }
 readme = "README.md"
 authors = [
@@ -33,7 +33,10 @@ Issues = "https://github.com/vencentgreat-cmyk/safecode-auditor/issues"
 safecode = "safecode_auditor.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["scanner*", "safecode_auditor*"]
+include = ["scanner*", "safecode_auditor*", "webapp*"]
+
+[tool.setuptools.package-data]
+webapp = ["static/*.html", "static/*.css", "static/*.js"]
 
 [tool.setuptools.dynamic]
 version = { attr = "safecode_auditor.__version__" }

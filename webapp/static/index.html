@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeCode Auditor</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>SafeCode Auditor</h1>
+            <p class="subtitle">Scan public GitHub repositories for Firebase security issues</p>
+        </header>
+
+        <form id="scan-form">
+            <div class="form-group">
+                <label for="repo-url">GitHub Repository URL</label>
+                <input
+                    type="text"
+                    id="repo-url"
+                    placeholder="https://github.com/owner/repo"
+                    autocomplete="off"
+                    spellcheck="false"
+                >
+                <span id="url-error" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="severity">Severity Threshold</label>
+                <select id="severity">
+                    <option value="CRITICAL">Critical</option>
+                    <option value="HIGH">High</option>
+                    <option value="MEDIUM" selected>Medium</option>
+                    <option value="LOW">Low</option>
+                </select>
+            </div>
+
+            <button type="submit" id="scan-btn">
+                <span class="btn-label">Scan Repository</span>
+                <span class="btn-spinner" hidden></span>
+            </button>
+
+            <div id="scan-error" class="error-banner" hidden></div>
+        </form>
+
+        <section id="results" hidden>
+            <h2>Results</h2>
+
+            <div id="summary" class="summary-grid"></div>
+
+            <div id="files-section">
+                <h3>Scanned Files</h3>
+                <ul id="file-list"></ul>
+            </div>
+
+            <div id="findings-section">
+                <h3>Findings</h3>
+                <div id="finding-list"></div>
+            </div>
+        </section>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

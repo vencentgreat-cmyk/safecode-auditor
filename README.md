@@ -10,7 +10,8 @@ with a JSON source-locator that tracks accurate line and column positions.
 
 ## Supported Python Versions
 
-Python 3.11 and later. No external dependencies beyond the standard library.
+Python 3.11 and later. The CLI scanner has no external dependencies beyond the
+standard library. The web app requires FastAPI, uvicorn, and httpx (see above).
 
 ## Install
 
@@ -243,6 +244,52 @@ enforcement still works.
 
 - Use `@v0` for the latest stable release (auto-updating).
 - Pin to a specific tag like `@v0.3.0` for reproducible CI.
+
+## Web App (MVP)
+
+A lightweight web interface for scanning public GitHub repositories
+without cloning or installing anything locally.
+
+```bash
+# Install (includes web dependencies: FastAPI, uvicorn, httpx)
+python -m pip install .
+
+# Start the server
+python -m uvicorn webapp.app:app --host 0.0.0.0 --port 8000
+```
+
+Then open http://localhost:8000. Paste a public GitHub URL
+(like `https://github.com/owner/repo`), choose a severity threshold,
+and click **Scan Repository**.
+
+The web app:
+
+- Fetches only Firebase configuration and rules files via the GitHub
+  Contents API — **no git clone, no code execution**.
+- Reuses the exact same scanner, rules, Finding models, severities,
+  and report data as the CLI. Rule logic is never duplicated.
+- Supports public repositories only. No login, no database, no
+  GitHub App, no write permissions.
+- Enforces request timeouts, file-count limits (20 files), and
+  file-size limits (2 MB per file).
+- Handles missing repositories, private repos, rate limits, and
+  repos without Firebase files.
+
+### Web App Structure
+
+```
+webapp/
+├── app.py             # FastAPI routes: GET /, GET /health, POST /api/scan
+├── github_client.py   # GitHub Contents API client with rate-limit handling
+├── scan_service.py    # Orchestrates the CLI scanner against fetched files
+└── static/
+    ├── index.html     # Single-page frontend
+    ├── styles.css     # Dark-themed UI
+    └── app.js         # Form handling, validation, and result rendering
+```
+
+Tests for the web app live in `tests/test_webapp.py` and are included
+in the regular test suite.
 
 ## Architecture
 
