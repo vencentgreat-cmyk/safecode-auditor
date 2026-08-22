@@ -33,7 +33,10 @@ Issues = "https://github.com/vencentgreat-cmyk/safecode-auditor/issues"
 safecode = "safecode_auditor.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["scanner*", "safecode_auditor*"]
+include = ["scanner*", "safecode_auditor*", "webapp*"]
+
+[tool.setuptools.package-data]
+webapp = ["static/*.html", "static/*.css", "static/*.js"]
 
 [tool.setuptools.dynamic]
 version = { attr = "safecode_auditor.__version__" }

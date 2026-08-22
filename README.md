@@ -251,8 +251,8 @@ A lightweight web interface for scanning public GitHub repositories
 without cloning or installing anything locally.
 
 ```bash
-# Install with web dependencies
-python -m pip install ".[web]"          # or: pip install fastapi uvicorn[standard] httpx
+# Install (includes web dependencies: FastAPI, uvicorn, httpx)
+python -m pip install .
 
 # Start the server
 python -m uvicorn webapp.app:app --host 0.0.0.0 --port 8000
