@@ -36,8 +36,9 @@ def test_open_access_finding_preserves_current_public_shape():
             "explanation": OPEN_ACCESS_EXPLANATION,
             "fix": (
                 "Replace 'if true' with an authentication check:\n"
-                "  allow read: if request.auth != null "
-                "&& request.auth.uid == docId;"
+                "  allow read: if request.auth != null\n"
+                "  // TODO: determine the correct owner/admin condition for your data model\n"
+                "  // e.g. && request.auth.uid == resource.data.ownerId;"
             ),
         }
     ]
